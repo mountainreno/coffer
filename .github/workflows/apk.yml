@@ -1,5 +1,9 @@
 name: Build Android app
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**']
 permissions: { contents: write }
 jobs:
   apk:
@@ -9,11 +13,22 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Build and sign
-        env: { KEY: "${{ secrets.COFFER_KEY }}", KEY_PASS: "${{ secrets.COFFER_KEY_PASS }}" }
+        id: build
+        env: { SIGNING: "${{ secrets.COFFER_KEY }}", VERSION: "${{ github.run_number }}" }
         run: |
-          test -n "$KEY" || { echo "Add the COFFER_KEY and COFFER_KEY_PASS secrets first"; exit 1; }
-          export KEYSTORE="$RUNNER_TEMP/coffer.p12"; printf %s "$KEY" | base64 -d > "$KEYSTORE"
-          android/build.sh
+          export KEYSTORE="$RUNNER_TEMP/coffer.p12"
+          if [ -n "$SIGNING" ]; then
+            SIGNING=$(printf %s "$SIGNING" | tr -d '[:space:]')
+            export KEY_PASS="${SIGNING%%.*}"; echo "::add-mask::$KEY_PASS"
+            printf %s "${SIGNING#*.}" | base64 -d > "$KEYSTORE"
+            echo "real=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No COFFER_KEY secret yet: trial build with a throwaway key, nothing published"
+            export KEY_PASS=trialtrial
+            keytool -genkeypair -storetype PKCS12 -keystore "$KEYSTORE" -alias coffer -keyalg EC -groupname secp256r1 -dname "CN=Trial" -storepass "$KEY_PASS"
+          fi
+          android/build.sh || { echo "::error::Build failed"; exit 1; }
       - name: Publish
+        if: steps.build.outputs.real == 'yes'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "app-${{ github.run_number }}" android/out/coffer.apk --title "Coffer for Android" --notes "Open this page on the phone and tap coffer.apk."
+        run: gh release create "app-${{ github.run_number }}" android/out/coffer.apk --title "Coffer for Android 1.${{ github.run_number }}" --notes "Open this page on the phone and tap coffer.apk."
