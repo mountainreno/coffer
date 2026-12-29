@@ -79,8 +79,17 @@ nav a[aria-current]{color:#fff;border-color:var(--gold);font-weight:700}
  <p id="ltot" class="mute" style="margin-bottom:12px"></p><ul class="list" id="list"></ul><button id="more" hidden>Show more</button>
 </section>
 
-<section id="v-resale" hidden><div class="two"><div class="panel"><h2>On hand</h2><p id="handtot" class="mute" style="margin:6px 0 14px"></p><ul class="list" id="hand"></ul></div>
- <div class="panel"><h2 id="soldh">Sold</h2><p id="soldtot" class="mute" style="margin:6px 0 14px"></p><ul class="list" id="sold"></ul></div></div></section>
+<style>
+.grp{display:flex;align-items:center;gap:12px;margin-top:26px;padding-bottom:10px}.grp h3{font:600 19px/1.2 Outfit,Figtree,sans-serif;flex:1}.grp h3 small{display:block;font:400 14px/1.4 Figtree,sans-serif}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--c7) 16%,var(--panel))}.pill.s{background:color-mix(in srgb,var(--in) 18%,var(--panel))}
+.ent .r{text-align:right}.ent .r small{display:block;font-weight:400}
+@media(max-width:700px){#rtiles{gap:8px}#rtiles .tile{grid-template-columns:auto 1fr auto;padding:8px 14px!important}#rtiles .tile .ic{grid-row:auto;width:34px;height:34px}#rtiles .tile small{display:none}}
+.steps{list-style:none;margin:0;padding:0}.steps li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.steps b{font-size:18px}.steps small{display:block}
+.res{border-radius:14px;background:var(--band);color:#fff;padding:16px 18px;display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;align-items:baseline}.res b{font:600 32px/1.1 Outfit,Figtree,sans-serif}.res .neg{color:#ffb3a3}
+</style>
+<section id="v-resale" hidden><div class="tiles" id="rtiles" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-bottom:16px"></div>
+ <div class="panel"><h2>Items you buy and sell</h2><p class="mute" style="margin-top:6px">Every item, whatever month it was bought or sold. Tap one to see what you paid, what it sold for and the profit.</p>
+ <div class="filters" style="margin-bottom:0"><select id="rcat" aria-label="Category"></select><select id="rst" aria-label="Status"><option value="all">On hand and sold</option><option value="hand">On hand</option><option value="sold">Sold</option></select></div><div id="items"></div></div></section>
 
 <style>.rep{width:100%;border-collapse:collapse;margin:10px 0 28px}.rep th,.rep td{text-align:right;padding:9px 0 9px 10px;border-bottom:1px solid var(--line)}.rep th:first-child,.rep td:first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}.rep th{font-size:14px;border-bottom:2px solid var(--fill)}@media(max-width:600px){.rep{font-size:14px}}</style>
 <section id="v-reports" class="panel" hidden>
@@ -119,7 +128,7 @@ dialog form,.dlg{padding:20px;display:grid;gap:14px}.pair{display:grid;grid-temp
  <label>For<select id="bk"><option value="personal">Personal</option><option value="business">Business</option></select></label>
  <div class="pair k-money"><label>Amount<input id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off"></label><label>Date<input id="date" type="date"></label></div>
  <label><span id="desclab">Description</span><input id="desc" maxlength="200" autocomplete="off"></label>
- <label class="k-money">Category<select id="cat"></select></label>
+ <label>Category<select id="cat"></select></label>
  <label class="k-new">New category name<input id="newcat" maxlength="40"></label>
  <div class="pair k-flip"><label>Paid for it<input id="cost" inputmode="decimal" placeholder="0.00" autocomplete="off"></label><label>Date bought<input id="bought" type="date"></label></div>
  <label class="k-flip">Other costs, such as parts, fees or shipping<input id="extra" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
@@ -140,25 +149,27 @@ dialog form,.dlg{padding:20px;display:grid;gap:14px}.pair{display:grid;grid-temp
  <p class="err" id="ierr" role="alert"></p><div class="row"><button class="go" id="igo" disabled>Import</button><button id="icancel">Cancel</button></div></div></dialog>
 <dialog id="link"><div class="dlg"><h2 id="lh"></h2><p id="lp"></p><label>Phone number<input id="lphone" type="tel" inputmode="tel" maxlength="24" placeholder="303 555 0123" autocomplete="off"></label><button class="go" id="ltext">Text the link</button><p class="mute" id="lnote"></p><p class="err" id="lerr" role="alert"></p><label>Invite link<input id="lurl" readonly></label><div class="row"><button id="lcopy">Copy link</button><button id="lshare">Share</button><button id="lx">Done</button></div></div></dialog>
 <dialog id="ask"><div class="dlg"><h2 id="qh"></h2><p id="qp"></p><div class="row"><button class="go" id="qy"></button><button id="qn">Cancel</button></div></div></dialog>
+<dialog id="item" aria-labelledby="ih"><div class="dlg"><div class="row" style="flex-wrap:nowrap"><span id="iic"></span><div><h2 id="ih" style="overflow-wrap:anywhere"></h2><p class="mute" id="isub"></p></div></div><ul class="steps" id="isteps"></ul><div class="res" id="ires"></div><p id="inote" style="overflow-wrap:anywhere"></p><div class="files" id="ifiles"></div><div class="row"><button class="go" id="isell">Mark as sold</button><button id="iedit">Edit</button><button id="iclose">Close</button></div></div></dialog>
 <dialog id="pic"><div class="dlg"><img id="picimg" alt="Receipt" style="max-width:100%"><button id="picx">Close</button></div></dialog>
 <div id="toast" role="status" hidden><span id="tmsg"></span><button class="txt" id="undo" style="color:#fff">Undo</button></div>
 
 <script src="config.js"></script><script src="lib/supabase.js"></script><script src="cloud.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const XC=['Groceries','Fuel','Eating out','Fun','Bills','Home','Vehicle','Health','Shopping','Other'],IC=['Paycheck','Business','Side work','Refund','Gift','Other'];
+const XC=['Groceries','Fuel','Eating out','Fun','Bills','Home','Vehicle','Health','Shopping','Other'],FC=['Vehicles','Tools','Furniture','Electronics','Appliances','Other'],IC=['Paycheck','Business','Side work','Refund','Gift','Other'];
 const nf=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}),usd=c=>nf.format(c/100).replace('-','−');
 const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,today=()=>iso(new Date());
 const dt=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d||1)};
 const fmt=(s,o)=>dt(s).toLocaleDateString('en-US',o),short=s=>fmt(s,{month:'short',day:'numeric'}),full=s=>fmt(s,{month:'short',day:'numeric',year:'numeric'});
 const cents=v=>{let s=String(v??'').trim().replace(/[$,\s]/g,'').replace('−','-');const par=/^\(.*\)$/.test(s);if(par)s=s.slice(1,-1);if(!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s))return null;const c=Math.round(parseFloat(s)*100);return par?-c:c};
 const inp=c=>c==null?'':(c/100).toFixed(2);
-const cl=window.cloud,assets=true;let db=null,dls=true,rows=[],ready=false,view='overview',mode='month',book='all',cur=today().slice(0,7),shown=100;
+const cl=window.cloud,assets=true;let it=null,db=null,dls=true,rows=[],ready=false,view='overview',mode='month',book='all',cur=today().slice(0,7),shown=100;
 
 /* ---------- figures ---------- */
 const bk=r=>r.book=='business'?'business':'personal',inB=(r,b=book)=>b=='all'||bk(r)==b,BN={personal:'Personal',business:'Business'},who=i=>cl.members.find(m=>m.id==i)?.name||'Someone',by=r=>cl.members.length>1?' · '+esc(who(r.by)):'',btag=r=>book=='all'&&bk(r)=='business'?' · Business':'',scope=()=>plabel()+(book=='all'?'':', '+book);
-const IP={Groceries:'M3 4h2l2.4 11h10.2L20 7H6M9 20h.01M17 20h.01',Fuel:'M4 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3 20h11M6.5 8h4M13 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3','Eating out':'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.500 1.500-3.500 4.500-3.500 9H17',Fun:'M4 7h16v3.500a1.500 1.500 0 0 0 0 3V17H4v-3.500a1.500 1.500 0 0 0 0-3zM14 7v10',Bills:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',Home:'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',Vehicle:'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',Health:'M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z',Shopping:'M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1',Other:'M5 12h.01M12 12h.01M19 12h.01',in:'M12 4v13M6 11l6 6 6-6M5 21h14',out:'M12 20V7M6 13l6-6 6 6M5 3h14',tag:'M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01',box:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'};
-const IC_C={Groceries:6,Fuel:2,'Eating out':8,Fun:7,Bills:1,Home:3,Vehicle:4,Health:5},ico=(k,c)=>`<span class="ic" style="--c:${c}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${Object.hasOwn(IP,k)?IP[k]:IP.Other}"/></svg></span>`,hue=k=>`var(--c${Object.hasOwn(IC_C,k)?IC_C[k]:0})`,cico=r=>r.kind=='income'?ico('in','var(--in)'):r.kind=='flip'?ico(r.sold?'tag':'box','var(--c4)'):ico(r.cat,hue(r.cat));
+const IP={Groceries:'M3 4h2l2.4 11h10.2L20 7H6M9 20h.01M17 20h.01',Fuel:'M4 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3 20h11M6.5 8h4M13 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3','Eating out':'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.500 1.500-3.500 4.500-3.500 9H17',Fun:'M4 7h16v3.500a1.500 1.500 0 0 0 0 3V17H4v-3.500a1.500 1.500 0 0 0 0-3zM14 7v10',Bills:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',Home:'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',Vehicle:'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',Health:'M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z',Shopping:'M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1',Other:'M5 12h.01M12 12h.01M19 12h.01',in:'M12 4v13M6 11l6 6 6-6M5 21h14',out:'M12 20V7M6 13l6-6 6 6M5 3h14',Tools:'M14.500 6.500a4 4 0 0 0-5 5L4 17l3 3 5.500-5.500a4 4 0 0 0 5-5L15 12l-3-3z',Furniture:'M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M4 11a2 2 0 0 1 2 2v2h12v-2a2 2 0 1 1 3 1.700V18H3v-3.300A2 2 0 0 1 4 11M5 18v2M19 18v2',Electronics:'M4 5h16v11H4zM9 20h6M12 16v4',Appliances:'M6 3h12v18H6zM6 10h12M9 6v1M9 13v3',tag:'M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01',box:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'};
+IP.Vehicles=IP.Vehicle;
+const IC_C={Vehicles:4,Tools:2,Furniture:7,Electronics:1,Appliances:5,Groceries:6,Fuel:2,'Eating out':8,Fun:7,Bills:1,Home:3,Vehicle:4,Health:5},ico=(k,c)=>`<span class="ic" style="--c:${c}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${Object.hasOwn(IP,k)?IP[k]:IP.Other}"/></svg></span>`,hue=k=>`var(--c${Object.hasOwn(IC_C,k)?IC_C[k]:0})`,cico=r=>r.kind=='income'?ico('in','var(--in)'):r.kind=='flip'?ico(r.cat||'Other',hue(r.cat||'Other')):ico(r.cat,hue(r.cat));
 const n=v=>Number.isFinite(v)?v:0,profit=r=>n(r.price)-n(r.cost)-n(r.extra);
 const inP=(d,p=per())=>!!d&&String(d).startsWith(p),per=()=>mode=='all'?'':mode=='year'?cur.slice(0,4):cur;
 const plabel=()=>mode=='all'?'All time':mode=='year'?cur.slice(0,4):fmt(cur,{month:'long',year:'numeric'});
@@ -168,15 +179,15 @@ function figs(p=per(),b=book){const R=rows.filter(r=>inB(r,b)),x=R.filter(r=>r.k
 const byCat=a=>{const m={};a.forEach(r=>{const c=r.cat||'Other';m[c]=(m[c]||0)+n(r.amount)});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
 const signed=c=>`<span class="num ${c<0?'neg':''}">${usd(c)}</span>`;
 const hands=()=>rows.filter(r=>r.kind=='flip'&&!r.sold&&inB(r)).sort((a,b)=>a.bought<b.bought?1:-1);
-const cats=k=>{const base=k=='income'?IC:XC,own=[...new Set(rows.filter(r=>r.kind==k&&r.cat).map(r=>r.cat))].filter(c=>!base.includes(c)).sort();return[...base.slice(0,-1),...own,'Other']};
+const cats=k=>{const base=k=='income'?IC:k=='flip'?FC:XC,own=[...new Set(rows.filter(r=>r.kind==k&&r.cat).map(r=>r.cat))].filter(c=>!base.includes(c)).sort();return[...base.slice(0,-1),...own,'Other']};
 
 /* ---------- drawing ---------- */
 const VIEWS=['overview','transactions','resale','reports','family'];
 function draw(){
- $('plabel').textContent=plabel();$('prev').hidden=$('next').hidden=mode=='all';$('mode').value=mode;$('book').value=book;
+ $('plabel').textContent=plabel();$('mode').value=mode;$('book').value=book;
  document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- for(const v of VIEWS)$('v-'+v).hidden=!ready||v!=view;$('bar').hidden=!ready||view=='family';$('bar').classList.toggle('join',view=='overview'&&!!rows.length);
- if(ready)({overview,transactions,resale,reports,family})[view]()}
+ for(const v of VIEWS)$('v-'+v).hidden=!ready||v!=view;$('bar').hidden=!ready||view=='family';for(const i of['prev','next','plabel','mode'])$(i).hidden=view=='resale'||(mode=='all'&&(i=='prev'||i=='next'));$('bar').classList.toggle('join',view=='overview'&&!!rows.length);
+ if(ready)({overview,transactions,resale,reports,family})[view]();if(it)showItem(it)}
 function overview(){
  $('first').hidden=!!rows.length;$('ov').hidden=!rows.length;if(!rows.length)return;
  const f=figs(),h=hands(),tied=sumBy(h,r=>n(r.cost)+n(r.extra));
@@ -196,17 +207,27 @@ function transactions(){
  $('ltot').textContent=`${a.length} ${a.length==1?'entry':'entries'} · out ${usd(sumBy(a,r=>r.kind=='expense'?n(r.amount):0))} · in ${usd(sumBy(a,r=>r.kind=='income'?n(r.amount):0))}`;
  $('list').innerHTML=a.slice(0,shown).map(r=>`<li><button class="ent" data-id="${esc(r.id)}">${cico(r)}<b>${esc(r.desc||r.cat)}<small class="mute">${mode=='month'?short(r.date):full(r.date)} · ${esc(r.cat)}${btag(r)}${by(r)}${clip(r)}</small></b><b class="num ${r.kind=='income'?'pos':''}">${r.kind=='income'?'+':'−'}${usd(n(r.amount))}</b></button></li>`).join('')||'<li class="mute" style="padding:16px 0">Nothing matches here. Try another month or filter, or switch between personal and business.</li>';
  $('more').hidden=a.length<=shown}
+const total=r=>n(r.cost)+n(r.extra),fcat=r=>r.cat||'Other',days=(a,b)=>Math.round((Date.UTC(...b.split('-').map((x,i)=>i==1?x-1:+x))-Date.UTC(...a.split('-').map((x,i)=>i==1?x-1:+x)))/864e5),dn=d=>d+(d==1?' day':' days');
 function resale(){
- const h=hands(),s=figs().s.sort((a,b)=>a.sold<b.sold?1:-1),pr=sumBy(s,profit);
- $('handtot').textContent=h.length?`${h.length} unsold · ${usd(sumBy(h,r=>n(r.cost)+n(r.extra)))} tied up`:'Things you bought to resell show here until they sell.';
- $('hand').innerHTML=h.map(r=>`<li><button class="ent" data-id="${esc(r.id)}">${cico(r)}<b>${esc(r.desc)}<small class="mute">Bought ${full(r.bought)}${btag(r)}${by(r)}${clip(r)}</small></b><b class="num">${usd(n(r.cost)+n(r.extra))}</b></button>${cl.can(r)?`<button data-sell="${esc(r.id)}">Sold</button>`:''}</li>`).join('')||'<li style="padding:14px 0"><button data-add="flip">Add item</button></li>';
- $('soldh').textContent='Sold, '+scope();$('soldtot').textContent=s.length?`${s.length} sold for ${usd(sumBy(s,r=>n(r.price)))} · ${pr<0?'loss':'profit'} ${usd(Math.abs(pr))}`:'Nothing sold in this time range.';
- $('sold').innerHTML=s.map(r=>`<li><button class="ent" data-id="${esc(r.id)}">${cico(r)}<b>${esc(r.desc)}<small class="mute">${full(r.sold)} · Cost ${usd(n(r.cost)+n(r.extra))}, sold ${usd(n(r.price))}${btag(r)}${by(r)}${clip(r)}</small></b><b>${signed(profit(r))}</b></button></li>`).join('')}
+ const all=rows.filter(r=>r.kind=='flip'&&inB(r)),was=$('rcat').value||'all',names=cats('flip').filter(c=>all.some(r=>fcat(r)==c));
+ $('rcat').innerHTML='<option value="all">All categories</option>'+names.map(c=>`<option value="c:${esc(c)}">${esc(c)}</option>`).join('');$('rcat').value=was;if(!$('rcat').value)$('rcat').value='all';
+ const c=$('rcat').value,st=$('rst').value,a=all.filter(r=>(c=='all'||c=='c:'+fcat(r))&&(st=='all'||(st=='sold')==!!r.sold)),h=a.filter(r=>!r.sold),s=a.filter(r=>r.sold),pr=sumBy(s,profit);
+ $('rtiles').innerHTML=[['On hand',`${h.length} not sold yet`,sumBy(h,total),'box','var(--c7)'],['Sold for',`${s.length} ${s.length==1?'item':'items'} sold`,sumBy(s,r=>n(r.price)),'tag','var(--c4)'],[pr<0?'Total loss':'Total profit','After what you paid and other costs',pr,'in','var(--in)']].map(r=>`<div class="tile panel" style="padding:14px">${ico(r[3],r[4])}<span>${r[0]}</span><b>${signed(r[2])}</b><small class="mute">${r[1]}</small></div>`).join('');
+ const row=r=>`<li><button class="ent" data-item="${esc(r.id)}">${cico(r)}<b>${esc(r.desc)} <span class="pill ${r.sold?'s':''}">${r.sold?'Sold':'On hand'}</span><small class="mute">Bought ${full(r.bought)}${r.sold?`, sold ${full(r.sold)}`:''}${btag(r)}${by(r)}${clip(r)}</small></b><b class="r">${r.sold?`${signed(profit(r))}<small class="mute">${profit(r)<0?'loss':'profit'}</small>`:`<span class="num">${usd(total(r))}</span><small class="mute">paid so far</small>`}</b></button></li>`;
+ $('items').innerHTML=names.map(k=>{const g=a.filter(r=>fcat(r)==k).sort((x,y)=>!!x.sold-!!y.sold||((x.sold||x.bought)<(y.sold||y.bought)?1:-1));if(!g.length)return'';const gs=g.filter(r=>r.sold),p=sumBy(gs,profit);return`<div class="grp">${ico(k,hue(k))}<h3>${esc(k)}<small class="mute">${g.length-gs.length} on hand, ${gs.length} sold</small></h3><b>${gs.length?signed(p)+(p<0?' loss':' profit'):''}</b></div><ul class="list">${g.map(row).join('')}</ul>`}).join('')||`<div class="empty" style="margin-top:18px"><p>${all.length?'No items match these choices.':'Nothing here yet. Add something you bought to resell, such as a car.'}</p><button data-add="flip">Add item</button></div>`}
+function showItem(id){const r=rows.find(x=>x.id==id&&x.kind=='flip');if(!r){it=null;if($('item').open)$('item').close();return}
+ const fresh=it!=id||!$('item').open;it=id;const p=profit(r),k=fcat(r);$('iic').innerHTML=ico(k,hue(k));$('ih').textContent=r.desc;$('isub').textContent=[k,BN[bk(r)],cl.members.length>1?'Added by '+who(r.by):''].filter(Boolean).join(' · ');
+ $('isteps').innerHTML=[['out','var(--out)','Bought for',full(r.bought),usd(n(r.cost))],['Tools','var(--c2)','Other costs','Parts, fees, shipping',usd(n(r.extra))],r.sold?['in','var(--in)','Sold for',full(r.sold),usd(n(r.price))]:['box','var(--c7)','Not sold yet','On hand for '+dn(Math.max(0,days(r.bought,today()))),'']].map(x=>`<li>${ico(x[0],x[1])}<span>${x[2]}<small class="mute">${x[3]}</small></span><b class="num">${x[4]}</b></li>`).join('');
+ $('ires').innerHTML=r.sold?`<span>${p<0?'Loss':'Profit'}<br><small>${total(r)?Math.round(p/total(r)*100)+'% on what it cost, ':''}sold after ${dn(days(r.bought,r.sold))}</small></span><b class="num ${p<0?'neg':''}">${usd(p)}</b>`:`<span>Total cost so far</span><b class="num">${usd(total(r))}</b>`;
+ $('inote').textContent=r.note||'';$('inote').hidden=!r.note;const can=cl.can(r);$('iedit').hidden=!can;$('isell').hidden=!can||!!r.sold;
+ if(fresh){const fs=r.files||[];$('ifiles').innerHTML='';if(fs.length)cl.links(fs.map(f=>f.id)).then(u=>{if(it==id)$('ifiles').innerHTML=fs.map((f,i)=>{const l=esc(u[i]||'');return`<figure>${!l?esc(f.name):/^image/.test(f.type)?`<a href="${l}" data-pic="${l}"><img src="${l}" alt="${esc(f.name)}"></a>`:`<a href="${l}" target="_blank" rel="noopener">${esc(f.name)}</a>`}</figure>`}).join('')}).catch(()=>{});if(!$('item').open)$('item').showModal()}}
+const fromItem=sell=>{const r=rows.find(x=>x.id==it);$('item').close();if(r)openF('flip',r,sell)};
+$('iedit').onclick=()=>fromItem(false);$('isell').onclick=()=>fromItem(true);$('iclose').onclick=()=>$('item').close();$('item').onclose=()=>{it=null};$('rcat').onchange=$('rst').onchange=()=>resale();
 function repData(){const f=figs(),c=byCat(f.x),i=byCat(f.i),s=[...f.s].sort((a,b)=>a.sold<b.sold?-1:1),P=figs(per(),'personal'),B=figs(per(),'business'),both=book=='all'&&[P,B].every(q=>q.x.length+q.i.length+q.s.length);
  return{f,t:[{h:['Summary','Amount'],r:[['Income',usd(f.inc)],['Resale profit',usd(f.prof)],['Expenses',usd(-f.spent)],[f.left<0?'Overspent':'Left over',usd(f.left)]]},
  {h:['Side by side','Personal','Business'],r:both?[['Income','inc',1],['Resale profit','prof',1],['Expenses','spent',-1],['Left over','left',1]].map(([l,k,g])=>[l,usd(g*P[k]),usd(g*B[k])]):[]},
  {h:['Expenses by category','Amount'],r:c.map(([k,v])=>[k,usd(v)])},{h:['Income by source','Amount'],r:i.map(([k,v])=>[k,usd(v)])},
- {h:['Items sold','Cost','Sold for','Profit'],r:s.map(r=>[r.desc,usd(n(r.cost)+n(r.extra)),usd(n(r.price)),usd(profit(r))])}].filter(t=>t.r.length)}}
+ {h:['Items sold','Cost','Sold for','Profit'],r:s.map(r=>[`${r.desc} (${fcat(r)}, bought ${full(r.bought)}, sold ${full(r.sold)})`,usd(n(r.cost)+n(r.extra)),usd(n(r.price)),usd(profit(r))])}].filter(t=>t.r.length)}}
 function reports(){$('reph').textContent='Report, '+scope();$('dl').hidden=!dls;
  $('rep').innerHTML=repData().t.map(t=>`<table class="rep"><thead><tr>${t.h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${t.r.map(r=>`<tr>${r.map((x,j)=>`<td class="${j?'num':''}">${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')}
 
@@ -226,7 +247,7 @@ async function makePdf(){
 function makeCsv(){const c=v=>{let s=String(v??'');if(/^[=+@\t\r]/.test(s)||(/^-/.test(s)&&!/^-[\d.]+$/.test(s)))s="'"+s;return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},m=v=>(v/100).toFixed(2),f=figs();
  const o=[['Type','Date','Description','Category','Amount','Date bought','Paid','Other costs','Sold for','Note','For','Added by']];
  [...f.x,...f.i].forEach(r=>o.push([r.kind=='income'?'Income':'Expense',r.date,r.desc,r.cat,m(r.kind=='income'?n(r.amount):-n(r.amount)),'','','','',r.note,BN[bk(r)],who(r.by)]));
- f.s.forEach(r=>o.push(['Resale profit',r.sold,r.desc,'Resale',m(profit(r)),r.bought,m(n(r.cost)),m(n(r.extra)),m(n(r.price)),r.note,BN[bk(r)],who(r.by)]));
+ f.s.forEach(r=>o.push(['Resale profit',r.sold,r.desc,fcat(r),m(profit(r)),r.bought,m(n(r.cost)),m(n(r.extra)),m(n(r.price)),r.note,BN[bk(r)],who(r.by)]));
  const [h,...b]=o;b.sort((x,y)=>x[1]<y[1]?-1:x[1]>y[1]?1:0);return'\ufeff'+[h,...b].map(r=>r.map(c).join(',')).join('\r\n')}
 $('csv').onclick=()=>give(fname('csv'),makeCsv());
 $('pdf').onclick=async()=>{$('pdf').disabled=true;$('dlmsg').textContent='Making the PDF…';try{const b=await makePdf();await give(fname('pdf'),b)}catch{$('dlmsg').textContent='The PDF could not be made. Check your connection and try again.'}$('pdf').disabled=false};
@@ -242,14 +263,14 @@ let tt,tend;function toast(m,undo,end){clearTimeout(tt);tend?.();tend=end;$('tms
 let ed=null,busy=false;
 const lastB=()=>{if(book!='all')return book;try{return localStorage.getItem('book')=='business'?'business':'personal'}catch{return'personal'}},keepB=b=>{try{localStorage.setItem('book',b)}catch{}};
 const T={expense:'expense',income:'income',flip:'item to resell'};
-function vis(){const k=ed.kind,s=k=='flip'&&$('issold').checked;document.querySelectorAll('.k-money').forEach(e=>e.hidden=k=='flip');document.querySelectorAll('.k-flip').forEach(e=>e.hidden=k!='flip');document.querySelectorAll('.k-sold').forEach(e=>e.hidden=!s);document.querySelector('.k-new').hidden=k=='flip'||$('cat').value!='+new';
+function vis(){const k=ed.kind,s=k=='flip'&&$('issold').checked;document.querySelectorAll('.k-money').forEach(e=>e.hidden=k=='flip');document.querySelectorAll('.k-flip').forEach(e=>e.hidden=k!='flip');document.querySelectorAll('.k-sold').forEach(e=>e.hidden=!s);document.querySelector('.k-new').hidden=$('cat').value!='+new';
  if(s&&!$('sold_on').value)$('sold_on').value=today();
  const c=cents($('cost').value),x=cents($('extra').value||'0'),p=cents($('price').value);$('calc').innerHTML=c==null||p==null||x==null?'':`${p-c-x<0?'Loss':'Profit'}: <b>${usd(Math.abs(p-c-x))}</b>`}
-function fillCats(v){$('cat').innerHTML=cats(ed.kind).map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="+new">New category…</option>';if(v&&![...$('cat').options].some(o=>o.value==v))$('cat').add(new Option(v,v),0);if(v)$('cat').value=v}
+function fillCats(v){$('cat').innerHTML=(ed.kind=='flip'&&!v?'<option value="">Choose a category</option>':'')+cats(ed.kind).map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="+new">New category…</option>';if(v&&![...$('cat').options].some(o=>o.value==v))$('cat').add(new Option(v,v),0);if(v)$('cat').value=v}
 function openF(kind,r,sell){if(!db)return toast('Your records are still loading.');
  ed={kind,id:r?.id||null,files:[...(r?.files||[])],gone:[],orig:r||null,date0:today()};$('f').reset();$('ferr').textContent='';
  $('dt').textContent=(r?'Edit ':'Add ')+T[kind];$('desclab').textContent=kind=='flip'?'Item':'Description';$('del').hidden=!r;
- if(kind!='flip')fillCats(r?.cat||(kind=='expense'?'Groceries':IC[0]));
+ fillCats(r?.cat||(kind=='expense'?'Groceries':kind=='income'?IC[0]:r?'Other':view=='resale'&&$('rcat').value.startsWith('c:')?$('rcat').value.slice(2):''));
  $('bk').value=r?bk(r):lastB();$('amount').value=inp(r?.amount);$('date').value=r?.date||ed.date0;$('desc').value=r?.desc||'';$('note').value=r?.note||'';$('cost').value=inp(r?.cost);$('extra').value=r?.extra?inp(r.extra):'';$('bought').value=r?.bought||ed.date0;$('issold').checked=!!r?.sold||!!sell;$('price').value=inp(r?.price);$('sold_on').value=r?.sold||'';
  const ro=r&&!cl.can(r);if(ro)$('dt').textContent='Added by '+who(r.by);if(ro)$('del').hidden=true;$('save').hidden=ro;$('cancel').textContent=ro?'Close':'Cancel';$('f').querySelectorAll('input,select').forEach(e=>e.disabled=ro);ed.ro=ro;vis();drawFiles();$('fbox').hidden=ro&&!ed.files.length;$('file').parentNode.hidden=ro;$('dlg').showModal();ro||$(sell?'price':kind=='flip'?'desc':'amount').focus()}
 const pend=()=>[...$('file').files];
@@ -257,12 +278,13 @@ async function drawFiles(){const mine=ed,fs=ed.files;let u=[];if(fs.length){$('f
  $('files').innerHTML=fs.map((x,i)=>{const l=esc(u[i]||'');return`<figure>${!l?esc(x.name)+' (can’t open now)':/^image/.test(x.type)?`<a href="${l}" data-pic="${l}"><img src="${l}" alt="${esc(x.name)}"></a>`:`<a href="${l}" target="_blank" rel="noopener">${esc(x.name)}</a>`}${ed.ro?'':`<button type="button" class="txt" data-rm="${i}">Remove</button>`}</figure>`}).join('')}
 async function shrink(f){if(!/^image/.test(f.type)||f.size<6e5)return f;try{const b=await createImageBitmap(f),k=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(o=>r(o||f),'image/jpeg',.82))}catch{return f}}
 $('f').oninput=$('f').onchange=()=>ed&&vis();
-$('f').onsubmit=async e=>{e.preventDefault();if(busy||!ed||ed.ro)return;const bad=(m,i)=>{$('ferr').textContent=m;$(i).focus()},k=ed.kind,desc=$('desc').value.trim(),note=$('note').value.trim(),fresh=v=>!ed.id&&v==ed.date0?today():v;let d;
+$('f').onsubmit=async e=>{e.preventDefault();if(busy||!ed||ed.ro)return;const bad=(m,i)=>{$('ferr').textContent=m;$(i).focus()},k=ed.kind,desc=$('desc').value.trim(),note=$('note').value.trim(),fresh=v=>!ed.id&&v==ed.date0?today():v;let d,cat=$('cat').value;
+ const pick=()=>{if(!cat){bad('Choose a category.','cat');return false}if(cat=='+new'){cat=$('newcat').value.trim();if(!cat){bad('Name the new category.','newcat');return false}cat=cats(k).find(c=>c.toLowerCase()==cat.toLowerCase())||cat}return true};
  if(k=='flip'){const cost=cents($('cost').value),extra=cents($('extra').value||'0'),sold=$('issold').checked,price=sold?cents($('price').value):null;
-  if(!desc)return bad('Give the item a name.','desc');if(cost==null||cost<0)return bad('Enter what you paid, such as 45.00. Use 0 if it was free.','cost');if(!$('bought').value)return bad('Choose the date you bought it.','bought');if(extra==null||extra<0)return bad('Enter other costs as a number, or leave it blank.','extra');
+  if(!desc)return bad('Give the item a name.','desc');if(!pick())return;if(cost==null||cost<0)return bad('Enter what you paid, such as 45.00. Use 0 if it was free.','cost');if(!$('bought').value)return bad('Choose the date you bought it.','bought');if(extra==null||extra<0)return bad('Enter other costs as a number, or leave it blank.','extra');
   if(sold&&(price==null||price<0))return bad('Enter what it sold for.','price');if(sold&&!$('sold_on').value)return bad('Choose the date it sold.','sold_on');if(sold&&$('sold_on').value<$('bought').value)return bad('The sold date is before the bought date.','sold_on');
-  d={kind:k,desc,cost,extra,bought:fresh($('bought').value),sold:sold?$('sold_on').value:null,price,note}}
- else{const amount=cents($('amount').value);let cat=$('cat').value;if(amount==null||amount<=0)return bad('Enter an amount above zero, such as 23.50.','amount');if(!$('date').value)return bad('Choose a date.','date');if(cat=='+new'){cat=$('newcat').value.trim();if(!cat)return bad('Name the new category.','newcat');cat=cats(k).find(c=>c.toLowerCase()==cat.toLowerCase())||cat}
+  d={kind:k,desc,cat,cost,extra,bought:fresh($('bought').value),sold:sold?$('sold_on').value:null,price,note}}
+ else{const amount=cents($('amount').value);if(amount==null||amount<=0)return bad('Enter an amount above zero, such as 23.50.','amount');if(!$('date').value)return bad('Choose a date.','date');if(!pick())return;
   d={kind:k,amount,date:fresh($('date').value),desc,cat,note}}
  busy=true;$('save').disabled=true;$('ferr').textContent='';const up=[];
  try{for(const f of pend()){$('save').textContent='Uploading…';try{const b=await shrink(f),a=await cl.upload(b);up.push({id:a.id,name:f.name,type:a.contentType||b.type})}catch(x){throw{msg:`${f.name} did not upload: ${x?.message||'please try again'}`}}}
@@ -308,8 +330,8 @@ $('igo').onclick=async()=>{if(busy)return;busy=true;$('igo').disabled=$('icancel
 $('icancel').onclick=()=>$('imp').close();$('imp').oncancel=e=>busy&&e.preventDefault();
 
 /* ---------- navigation ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-imp],[data-id],[data-sell],[data-rm],[data-pic]');if(!t)return;const d=t.dataset,r=i=>rows.find(x=>x.id==i);
- if(d.add)openF(d.add);else if('imp' in d){if(!db)return toast('Your records are still loading.');$('cfile').value='';$('cb').value=lastB();$('imap').hidden=true;$('ierr').textContent='';$('igo').disabled=true;$('igo').textContent='Import';$('imp').showModal()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-item],[data-add],[data-imp],[data-id],[data-sell],[data-rm],[data-pic]');if(!t)return;const d=t.dataset,r=i=>rows.find(x=>x.id==i);
+ if(d.item)showItem(d.item);else if(d.add)openF(d.add);else if('imp' in d){if(!db)return toast('Your records are still loading.');$('cfile').value='';$('cb').value=lastB();$('imap').hidden=true;$('ierr').textContent='';$('igo').disabled=true;$('igo').textContent='Import';$('imp').showModal()}
  else if(d.id){const x=r(d.id);x&&openF(x.kind,x)}else if(d.sell){const x=r(d.sell);x&&openF('flip',x,true)}
  else if(d.rm){ed.gone.push(...ed.files.splice(+d.rm,1));drawFiles()}else if(d.pic){e.preventDefault();$('picimg').src=d.pic;$('pic').showModal()}});
 const step=k=>{if(mode=='year')cur=(+cur.slice(0,4)+k)+cur.slice(4);else{const d=dt(cur);cur=iso(new Date(d.getFullYear(),d.getMonth()+k,1)).slice(0,7)}shown=100;draw()};
