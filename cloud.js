@@ -5,7 +5,7 @@ window.cloud = (() => {
   const sb = supabase.createClient(url, key, { auth: { storageKey: 'coffer-auth', detectSessionInUrl: false } });
   const ok = r => { if (r.error) throw r.error; return r.data; };
   const denied = () => Object.assign(Error('denied'), { code: 'denied' });
-  let me = null, members = [], listener = null, chan = null, timer = null, run = 0;
+  let me = null, members = [], others = [], listener = null, chan = null, timer = null, run = 0;
 
   async function all() {
     const out = [];
@@ -18,10 +18,12 @@ window.cloud = (() => {
   async function refresh() {
     const k = ++run;
     try {
-      const [m, rows] = [ok(await sb.from('members').select('id,name,role,active,user_id,created_at').order('created_at')), await all()];
+      const [m, rows] = [ok(await sb.from('members').select('id,name,role,active,user_id,created_at,admin').order('created_at')), await all()];
       if (k !== run || !listener) return;
       members = m; me = m.find(x => x.id === me?.id) || null;
       if (!me || !me.active) return listener.gone();
+      others = me.admin ? ok(await sb.rpc('other_users')) : [];
+      if (k !== run || !listener) return;
       listener.data(rows);
     } catch (e) { if (k === run) listener?.error(e); }
   }
@@ -31,7 +33,7 @@ window.cloud = (() => {
   document.addEventListener('visibilitychange', () => !document.hidden && listener && soon());
 
   return {
-    get me() { return me; }, get members() { return members; },
+    get me() { return me; }, get members() { return members; }, get others() { return others; },
     owner: () => me?.role === 'owner', can: r => !!me && (r.by === me.id || me.role === 'owner'),
     async resume() {                       // signed in on this device already?
       const { data } = await sb.auth.getSession();
@@ -46,7 +48,7 @@ window.cloud = (() => {
       const d = ok(await sb.auth.signUp({ email, password, options: { data: { invite } } }));
       if (!d.session) throw Object.assign(Error('confirm'), { code: 'confirm' });
     },
-    async signOut() { this.stop(); await sb.auth.signOut({ scope: 'local' }); me = null; members = []; },
+    async signOut() { this.stop(); await sb.auth.signOut({ scope: 'local' }); me = null; members = []; others = []; },
     password: async password => ok(await sb.auth.updateUser({ password })),
     watch(l) {
       this.stop(); listener = l; refresh();
@@ -65,7 +67,7 @@ window.cloud = (() => {
     },
     drop: async ids => ids.length && ok(await sb.storage.from('receipts').remove(ids)),
     links: async ids => ids.length ? ok(await sb.storage.from('receipts').createSignedUrls(ids, 3600)).map(x => x.signedUrl || '') : [],
-    invite: async name => { const c = ok(await sb.rpc('invite_member', { member_name: name })); soon(); return c; },
+    invite: async (name, kind) => { const c = ok(await sb.rpc('invite_member', { member_name: name, kind })); soon(); return c; },
     reset: async id => { const c = ok(await sb.rpc('reset_member', { member: id })); soon(); return c; },
     kick: async id => { ok(await sb.rpc('remove_member', { member: id })); soon(); },
   };
