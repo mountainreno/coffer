@@ -1,1 +1,1 @@
-<resources><style name="App" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@android:color/black</item></style></resources>
+<resources><color name="band">#0b4a52</color><style name="App" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/band</item><item name="android:statusBarColor">@color/band</item><item name="android:navigationBarColor">@color/band</item></style></resources>
