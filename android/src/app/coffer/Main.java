@@ -34,7 +34,8 @@ public class Main extends Activity {
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         if (ours(r.getUrl())) return false;
-        if ("https".equals(r.getUrl().getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (ActivityNotFoundException e) { }
+        if ("sms".equals(r.getUrl().getScheme())) try { startActivity(new Intent(Intent.ACTION_SENDTO, r.getUrl())); } catch (ActivityNotFoundException e) { }
+        else if ("https".equals(r.getUrl().getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (ActivityNotFoundException e) { }
         return true;
       }
     });
